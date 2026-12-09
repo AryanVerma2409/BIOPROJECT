@@ -2,15 +2,9 @@ import express from 'express';
 import cors from 'cors';
 import sql from 'mssql';
 import 'dotenv/config';
-import path from 'path';
-import fs from 'fs';
-import { fileURLToPath } from 'url';
 
 const app = express();
 const port = process.env.PORT || 8080;
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const clientDistPath = path.resolve(__dirname, '..', 'dist');
 
 const currentTable = '[BIOP].[dbo].[DeviceData]';
 const historyTable = '[BIOP].[dbo].[DeviceRecords]';
@@ -26,10 +20,6 @@ app.use(cors({
 }));
 
 app.use(express.json());
-
-if (fs.existsSync(clientDistPath)) {
-  app.use(express.static(clientDistPath));
-}
 
 function parseSqlServer(rawServer) {
   const normalized = String(rawServer || 'localhost\\SQLEXPRESS');
@@ -79,7 +69,10 @@ let currentTableIdInfoPromise;
 
 function getPool() {
   if (!poolPromise) {
-    poolPromise = new sql.ConnectionPool(sqlConfig).connect();
+    poolPromise = new sql.ConnectionPool(sqlConfig).connect().catch((error) => {
+      poolPromise = undefined; // retry on the next request instead of failing forever
+      throw error;
+    });
   }
   return poolPromise;
 }
@@ -103,7 +96,11 @@ async function getCurrentTableIdInfo(pool) {
     currentTableIdInfoPromise = pool.request().query(`
       SELECT
         COLUMNPROPERTY(OBJECT_ID('${currentTable}'), 'ID', 'IsIdentity') AS is_identity
-    `).then((result) => result.recordset[0] || { is_identity: 0 });
+    `).then((result) => result.recordset[0] || { is_identity: 0 })
+      .catch((error) => {
+        currentTableIdInfoPromise = undefined;
+        throw error;
+      });
   }
 
   return currentTableIdInfoPromise;
@@ -354,31 +351,90 @@ app.post('/api/device/insert', async (req, res) => {
   }
 });
 
-setInterval(async () => {
+
+// ---- History table (DeviceRecords) ----
+// GET /api/records?limit=100&deviceId=1
+app.get('/api/records', async (req, res) => {
   try {
     const pool = await getPool();
-    const currentDevices = await selectCurrentDevices(pool);
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 5000);
+    const deviceId = readField(req.query, 'deviceId', 'device_id');
+    const request = pool.request().input('Limit', sql.Int, limit);
+    if (deviceId) request.input('DeviceId', sql.NVarChar(50), String(deviceId));
 
-    if (currentDevices.length === 0) {
-      console.log('Snapshot skipped: no current device data available.');
-      return;
-    }
-
-    await snapshotCurrentDevices(pool);
-    console.log(`Snapshot stored for ${currentDevices.length} device(s) at ${formatIstTimestamp()}`);
+    const result = await request.query(`
+      SELECT TOP (@Limit)
+        [DeviceID] AS id,
+        [Signal Strength] AS signal_strength,
+        [Last Updated] AS last_updated,
+        [Battery Voltage] AS battery_voltage,
+        [Valve 3 Status] AS valve_3_status,
+        [Wastage%] AS wastage_percentage,
+        [Alarm Status] AS alarm_status,
+        [Cycle Count] AS cycle_count
+      FROM ${historyTable}
+      ${deviceId ? 'WHERE [DeviceID] = @DeviceId' : ''}
+      ORDER BY [Last Updated] DESC;
+    `);
+    res.json(result.recordset);
   } catch (error) {
-    console.error('Snapshot failed:', error.message);
+    res.status(500).json({ error: 'Failed to fetch records', message: error.message });
   }
-}, snapshotIntervalMs);
+});
+
+// POST /api/records  -> insert one row straight into DeviceRecords (same body as /api/device/insert)
+app.post('/api/records', async (req, res) => {
+  try {
+    const device = normalizeIncomingDevice(req.body);
+    const pool = await getPool();
+    await pool.request()
+      .input('DeviceId', sql.NVarChar(50), device.deviceId)
+      .input('SignalStrength', sql.Int, device.signalStrength)
+      .input('LastUpdated', sql.NVarChar(19), device.lastUpdated)
+      .input('BatteryVoltage', sql.Decimal(10, 2), device.batteryVoltage)
+      .input('Valve3Status', sql.NVarChar(50), device.valve3Status)
+      .input('WastagePercent', sql.Decimal(10, 2), device.wastagePercentage)
+      .input('AlarmStatus', sql.NVarChar(50), device.alarmStatus)
+      .input('CycleCount', sql.Int, device.cycleCount)
+      .query(`
+        INSERT INTO ${historyTable}
+          ([DeviceID], [Signal Strength], [Last Updated], [Battery Voltage], [Valve 3 Status], [Wastage%], [Alarm Status], [Cycle Count])
+        VALUES
+          (@DeviceId, @SignalStrength, CONVERT(datetime2, @LastUpdated, 120), @BatteryVoltage, @Valve3Status, @WastagePercent, @AlarmStatus, @CycleCount);
+      `);
+    res.status(201).json({ message: 'Record saved successfully', data: device });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to save record', message: error.message });
+  }
+});
+
+if (!process.env.VERCEL) {
+  setInterval(async () => {
+    try {
+      const pool = await getPool();
+      const currentDevices = await selectCurrentDevices(pool);
+
+      if (currentDevices.length === 0) {
+        console.log('Snapshot skipped: no current device data available.');
+        return;
+      }
+
+      await snapshotCurrentDevices(pool);
+      console.log(`Snapshot stored for ${currentDevices.length} device(s) at ${formatIstTimestamp()}`);
+    } catch (error) {
+      console.error('Snapshot failed:', error.message);
+    }
+  }, snapshotIntervalMs);
+}
 
 app.use((req, res) => {
-  if (req.method === 'GET' && !req.path.startsWith('/api') && fs.existsSync(path.join(clientDistPath, 'index.html'))) {
-    return res.sendFile(path.join(clientDistPath, 'index.html'));
-  }
-
   res.status(404).json({ error: 'Not found' });
 });
 
-app.listen(port, () => {
-  console.log(`Backend running on http:ktiexim.com:${port}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(port, () => {
+    console.log(`Backend running on http://localhost:${port}`);
+  });
+}
+
+export default app;
