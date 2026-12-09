@@ -1,0 +1,32 @@
+<!-- GET APIs (read data)
+
+GET only reads data. It never changes the database.
+
+Endpoint	What it does	Table used
+1. GET /api/health	Checks that the backend is running. It returns {status: "ok"} and doesn't touch the database.	---- None
+2. GET /api/devices	Returns the current values of all devices, newest first.	----- DeviceData
+3. GET /api/device/latest	Returns the single most recently updated device. Add ?deviceId=1 to get a specific one. This is the endpoint your dashboard cards call every 60 seconds.	------ DeviceData
+4. GET /api/records	Returns the history rows, newest first. Optional ?limit=100 and ?deviceId=1. This one is new.	------ DeviceRecords
+
+
+POST APIs (send data to the database)
+POST sends data in the request body and saves it.
+
+Endpoint	What it does	Table used
+1. POST /api/device/insert	Saves a device's current values. If the ID already exists it updates that row, and if not it inserts a new one (an upsert). Use this from Postman or your device.	------ DeviceData
+2. POST /api/records	Always inserts a new history row. It never updates an existing one. This one is new.	---- DeviceRecords -->
+
+
+
+
+
+
+
+
+<!-- Postman / Device ──POST /api/device/insert──► DeviceData (current values)
+                                                 │
+                                                 ├──GET /api/device/latest──► Dashboard cards
+                                                 │
+                                                 └── every 60s snapshot ──► DeviceRecords (history)
+                                                                               │
+                                                                               └──GET /api/records──► history view -->

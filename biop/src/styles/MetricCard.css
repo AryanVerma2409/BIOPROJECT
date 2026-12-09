@@ -1,0 +1,377 @@
+/* ===== Metric Card Styles ===== */
+
+.metric-card {
+  position: relative;
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  border-radius: 16px;
+  padding: 24px;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  backdrop-filter: blur(10px);
+  min-height: 240px;
+}
+
+.metric-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, currentColor 0%, transparent 100%);
+  opacity: 0.3;
+}
+
+/* Card Hover Effects */
+.metric-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 16px 48px rgba(15, 23, 42, 0.15);
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+/* Color Variants */
+.metric-card.blue {
+  --accent-color: #0284c7;
+  --light-bg: #f0f9ff;
+  --gradient: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+}
+
+.metric-card.purple {
+  --accent-color: #7c3aed;
+  --light-bg: #faf5ff;
+  --gradient: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%);
+}
+
+.metric-card.orange {
+  --accent-color: #ea580c;
+  --light-bg: #fff7ed;
+  --gradient: linear-gradient(135deg, #fff7ed 0%, #fed7aa 100%);
+}
+
+.metric-card.red {
+  --accent-color: #dc2626;
+  --light-bg: #fef2f2;
+  --gradient: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+}
+
+.metric-card.green {
+  --accent-color: #16a34a;
+  --light-bg: #f0fdf4;
+  --gradient: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+}
+
+/* Status Indicator */
+.status-indicator {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  animation: pulse-indicator 2s infinite;
+  box-shadow: 0 0 12px currentColor;
+}
+
+.metric-card.success .status-indicator {
+  background-color: #10b981;
+}
+
+.metric-card.warning .status-indicator {
+  background-color: #f59e0b;
+}
+
+.metric-card.error .status-indicator {
+  background-color: #ef4444;
+}
+
+/* Card Decoration */
+.card-decoration {
+  position: absolute;
+  top: -50%;
+  right: -50%;
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, var(--accent-color) 0%, transparent 70%);
+  opacity: 0.04;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* Card Header */
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 2;
+  position: relative;
+}
+
+.card-icon {
+  font-size: 32px;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--gradient);
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.card-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  flex: 1;
+}
+
+/* Card Divider */
+.card-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(15, 23, 42, 0.08) 50%, transparent 100%);
+  position: relative;
+  z-index: 2;
+  margin: 0 -24px;
+}
+
+/* Card Content */
+.card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  justify-content: center;
+}
+
+/* Value Container */
+.value-container {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.main-value {
+  font-size: 36px;
+  font-weight: 700;
+  color: #1e293b;
+  line-height: 1;
+  letter-spacing: -1px;
+}
+
+.metric-card.blue .main-value {
+  color: #0284c7;
+}
+
+.metric-card.purple .main-value {
+  color: #7c3aed;
+}
+
+.metric-card.orange .main-value {
+  color: #ea580c;
+}
+
+.metric-card.red .main-value {
+  color: #dc2626;
+}
+
+.metric-card.green .main-value {
+  color: #16a34a;
+}
+
+.unit {
+  font-size: 13px;
+  font-weight: 500;
+  color: #94a3b8;
+  margin-left: 4px;
+}
+
+/* Trend Indicator */
+.trend-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: rgba(100, 116, 139, 0.05);
+  border-radius: 8px;
+  width: fit-content;
+}
+
+.trend-icon {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--accent-color);
+}
+
+.trend-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+/* Loading State */
+.metric-card.loading {
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+/* Skeleton Loader */
+.skeleton-loader {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.skeleton-value {
+  height: 40px;
+  background: linear-gradient(
+    90deg,
+    rgba(100, 116, 139, 0.05) 25%,
+    rgba(100, 116, 139, 0.1) 50%,
+    rgba(100, 116, 139, 0.05) 75%
+  );
+  background-size: 200% 100%;
+  border-radius: 8px;
+  animation: shimmer 2s infinite;
+}
+
+.skeleton-unit {
+  height: 16px;
+  width: 80px;
+  background: linear-gradient(
+    90deg,
+    rgba(100, 116, 139, 0.05) 25%,
+    rgba(100, 116, 139, 0.1) 50%,
+    rgba(100, 116, 139, 0.05) 75%
+  );
+  background-size: 200% 100%;
+  border-radius: 4px;
+  animation: shimmer 2s infinite 0.2s;
+}
+
+/* Card Shine Effect */
+.card-shine {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.2) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  pointer-events: none;
+  border-radius: 16px;
+}
+
+.metric-card:hover .card-shine {
+  opacity: 1;
+}
+
+/* Animations */
+@keyframes pulse-indicator {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+  100% {
+    background-position: 1000px 0;
+  }
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .metric-card {
+    padding: 20px;
+    min-height: 220px;
+  }
+
+  .main-value {
+    font-size: 32px;
+  }
+
+  .card-icon {
+    width: 48px;
+    height: 48px;
+    font-size: 28px;
+  }
+}
+
+@media (max-width: 768px) {
+  .metric-card {
+    padding: 18px;
+    gap: 14px;
+    min-height: 200px;
+  }
+
+  .main-value {
+    font-size: 28px;
+  }
+
+  .card-icon {
+    width: 44px;
+    height: 44px;
+    font-size: 24px;
+  }
+
+  .card-title {
+    font-size: 13px;
+  }
+
+  .metric-card:hover {
+    transform: translateY(-4px);
+  }
+}
+
+@media (max-width: 480px) {
+  .metric-card {
+    padding: 16px;
+    gap: 12px;
+    min-height: 180px;
+  }
+
+  .main-value {
+    font-size: 24px;
+  }
+
+  .card-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+  }
+
+  .card-title {
+    font-size: 12px;
+  }
+
+  .trend-indicator {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .metric-card:hover {
+    transform: translateY(-2px);
+  }
+}
